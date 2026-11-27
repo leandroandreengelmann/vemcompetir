@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircleIcon, ClockIcon, HandHeartIcon, CurrencyCircleDollarIcon, HourglassIcon, UsersIcon, TagIcon, InfoIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, ClockIcon, HandHeartIcon, CurrencyCircleDollarIcon, HourglassIcon, UsersIcon, TagIcon, InfoIcon, PackageIcon } from '@phosphor-icons/react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -14,8 +14,12 @@ interface EventDashboardSummaryKpisProps {
         scheduled_count: number;
         pending_count: number;
         courtesy_count: number;
+        cortesia_count: number;
+        pacote_count: number;
         own_event_count: number;
         promo_free_count: number;
+        package_credits_total: number;
+        package_credits_used: number;
         paid_amount: number;
         scheduled_amount: number;
         pending_amount: number;
@@ -31,11 +35,20 @@ export function EventDashboardSummaryKpis({ eventId, stats }: EventDashboardSumm
     const semReceita = stats.courtesy_count + stats.own_event_count;
     const confirmados = stats.paid_count + stats.scheduled_count;
     const baseUrl = `/academia-equipe/dashboard/eventos/${eventId}/relatorios/inscricoes`;
+    const packageAvailable = Math.max(0, stats.package_credits_total - stats.package_credits_used);
+    const showPromo = stats.promo_free_count > 0;
+    const showPackages = stats.package_credits_total > 0;
+    const cardCount = 3 + (showPromo ? 1 : 0) + (showPackages ? 1 : 0);
+    // Classes estáticas (o Tailwind não gera classes montadas dinamicamente).
+    const gridCols =
+        cardCount === 5 ? "grid-cols-2 md:grid-cols-5" :
+        cardCount === 4 ? "grid-cols-2 md:grid-cols-4" :
+        "grid-cols-3";
 
     return (
         <div className="px-4 py-3 space-y-4">
             {/* Linha 1: Mini-cards de contagem (clicáveis - navegam para inscrições com filtro) */}
-            <div className={cn("grid gap-2", stats.promo_free_count > 0 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3")}>
+            <div className={cn("grid gap-2", gridCols)}>
                 {/* Pagas */}
                 <Link
                     href={`${baseUrl}?status=pagas_todas`}
@@ -87,9 +100,11 @@ export function EventDashboardSummaryKpis({ eventId, stats }: EventDashboardSumm
                         <span className="text-panel-md font-black tabular-nums leading-none mt-1">{semReceita}</span>
                         {semReceita > 0 && (
                             <span className="text-panel-sm text-muted-foreground font-medium mt-0.5 truncate">
-                                {stats.courtesy_count > 0 && `${stats.courtesy_count} via pacote`}
-                                {stats.courtesy_count > 0 && stats.own_event_count > 0 && ', '}
-                                {stats.own_event_count > 0 && `${stats.own_event_count} ev. próprio`}
+                                {[
+                                    stats.cortesia_count > 0 && `${stats.cortesia_count} cortesia`,
+                                    stats.pacote_count > 0 && `${stats.pacote_count} pacote`,
+                                    stats.own_event_count > 0 && `${stats.own_event_count} ev. próprio`,
+                                ].filter(Boolean).join(', ')}
                             </span>
                         )}
                     </div>
@@ -110,6 +125,32 @@ export function EventDashboardSummaryKpis({ eventId, stats }: EventDashboardSumm
                             <span className="text-panel-sm text-muted-foreground font-medium mt-0.5 truncate">2ª categoria grátis</span>
                         </div>
                     </Link>
+                )}
+
+                {/* Pacotes (condicional): créditos consomem token na criação do pacote */}
+                {showPackages && (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Link
+                                href="/academia-equipe/dashboard/pacotes-inscricoes"
+                                className="flex items-center gap-3 rounded-lg bg-sky-500/5 dark:bg-sky-400/5 hover:bg-sky-500/10 dark:hover:bg-sky-400/10 px-3 py-3 transition-all cursor-pointer"
+                            >
+                                <div className="p-2 rounded-xl bg-sky-500/10 dark:bg-sky-400/10 shrink-0">
+                                    <PackageIcon size={24} weight="duotone" className="text-sky-500 dark:text-sky-400" />
+                                </div>
+                                <div className="flex flex-col min-w-0">
+                                    <span className="text-panel-sm text-muted-foreground font-medium uppercase tracking-wide leading-none">Pacotes</span>
+                                    <span className="text-panel-md font-black tabular-nums leading-none mt-1">{stats.package_credits_total}</span>
+                                    <span className="text-panel-sm text-muted-foreground font-medium mt-0.5 truncate">
+                                        {stats.package_credits_used} usados, {packageAvailable} disponíveis
+                                    </span>
+                                </div>
+                            </Link>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" align="start" className="max-w-[280px] text-sm">
+                            Créditos de pacote criados para este evento. Cada crédito consome 1 token quando o pacote é criado. Os créditos usados já aparecem em “Sem receita”.
+                        </TooltipContent>
+                    </Tooltip>
                 )}
             </div>
 

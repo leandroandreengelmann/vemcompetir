@@ -16,9 +16,15 @@ export type EventSummary = {
         paid_count: number;
         scheduled_count: number;
         pending_count: number;
-        courtesy_count: number;
+        courtesy_count: number;      // isento que não é evento próprio (cortesia + pacote)
+        cortesia_count: number;      // dentre courtesy_count: cortesias (is_courtesy)
+        pacote_count: number;        // dentre courtesy_count: inscrições via crédito de pacote
         own_event_count: number;
         promo_free_count: number;
+
+        // Pacotes de inscrição criados pelo organizador para este evento
+        package_credits_total: number;
+        package_credits_used: number;
 
         // Valores (receita bruta, sem desconto de taxa)
         paid_amount: number;
@@ -72,10 +78,19 @@ export async function getEventsDashboardSummaries(filters: { search?: string; st
     const summaries: EventSummary[] = await Promise.all(data.map(async (event: any) => {
         const { data: regs } = await adminSupabase
             .from('event_registrations')
-            .select('status, price, manual_amount, category_id, payment_id, promo_type_applied')
+            .select('status, price, manual_amount, category_id, payment_id, promo_type_applied, is_courtesy')
             .eq('event_id', event.id);
 
         const allRegs = regs || [];
+
+        // Pacotes: cada crédito consome 1 token na criação do pacote, mesmo antes de ser usado.
+        const { data: packages } = await adminSupabase
+            .from('inscription_packages')
+            .select('total_credits, used_credits')
+            .eq('event_id', event.id)
+            .eq('created_by_tenant_id', tenant_id);
+        const package_credits_total = (packages || []).reduce((s, p: any) => s + Number(p.total_credits || 0), 0);
+        const package_credits_used = (packages || []).reduce((s, p: any) => s + Number(p.used_credits || 0), 0);
 
         // Buscar payments vinculados para diferenciar cortesia vs evento próprio
         const paymentIds = [...new Set(allRegs.filter(r => r.payment_id).map(r => r.payment_id))];
@@ -94,7 +109,7 @@ export async function getEventsDashboardSummaries(filters: { search?: string; st
 
         // Classificar cada registro
         let paid_count = 0, scheduled_count = 0, pending_count = 0;
-        let courtesy_count = 0, own_event_count = 0, promo_free_count = 0;
+        let courtesy_count = 0, cortesia_count = 0, pacote_count = 0, own_event_count = 0, promo_free_count = 0;
         let paid_amount = 0, scheduled_amount = 0, pending_amount = 0;
         let paid_by_academy = 0, paid_by_athlete = 0;
         const paidCategoryIds = new Set<string>();
@@ -109,6 +124,8 @@ export async function getEventsDashboardSummaries(filters: { search?: string; st
                     own_event_count++;
                 } else {
                     courtesy_count++;
+                    if ((reg as any).is_courtesy) cortesia_count++;
+                    else pacote_count++;
                 }
             } else if (reg.status === 'agendado') {
                 scheduled_count++;
@@ -141,8 +158,12 @@ export async function getEventsDashboardSummaries(filters: { search?: string; st
                 scheduled_count,
                 pending_count,
                 courtesy_count,
+                cortesia_count,
+                pacote_count,
                 own_event_count,
                 promo_free_count,
+                package_credits_total,
+                package_credits_used,
                 paid_amount,
                 scheduled_amount,
                 pending_amount,
