@@ -44,9 +44,10 @@ export default function TokensClient({ balance, transactions, summary }: Props) 
     const isLow = balance <= 20;
 
     // Totais vêm do histórico completo (calculados no servidor), não dos 100 exibidos.
-    const totalConsumed = summary.consumed;
+    // "Total consumido" é líquido: estornos devolvem o token, então já saem do consumo.
+    // Assim a conta fecha à vista: adquirido − consumido = saldo. Os estornos seguem no extrato.
+    const totalConsumed = Math.max(0, summary.consumed - summary.refunded);
     const totalGranted  = summary.granted;
-    const totalRefunded = summary.refunded;
 
     return (
         <div className="space-y-6">
@@ -73,7 +74,7 @@ export default function TokensClient({ balance, transactions, summary }: Props) 
             )}
 
             {/* Cards de resumo */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Card className={`shadow-none ${isLow ? 'border-destructive/30' : ''}`}>
                     <CardContent className="pt-5 pb-4">
                         <div className="flex items-center gap-3">
@@ -99,20 +100,6 @@ export default function TokensClient({ balance, transactions, summary }: Props) 
                             <div>
                                 <p className="text-panel-sm text-muted-foreground">Total consumido</p>
                                 <p className="text-panel-lg font-black tabular-nums">{totalConsumed}</p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="shadow-none">
-                    <CardContent className="pt-5 pb-4">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-emerald-500/10">
-                                <ArrowUpIcon size={20} weight="duotone" className="text-emerald-600" />
-                            </div>
-                            <div>
-                                <p className="text-panel-sm text-muted-foreground">Total estornado</p>
-                                <p className="text-panel-lg font-black tabular-nums">{totalRefunded}</p>
                             </div>
                         </div>
                     </CardContent>
