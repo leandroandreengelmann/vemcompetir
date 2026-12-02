@@ -11,6 +11,8 @@ import { Sponsors } from "@/components/home/Sponsors";
 import { getSponsorsForHome } from "@/lib/dal/sponsors";
 import { ProductsCarousel } from "@/components/home/ProductsCarousel";
 import { getStoreProductsForHome } from "@/lib/dal/store-home";
+import { getPublishedSeminarios } from "@/lib/seminarios/data";
+import { SeminarioCard } from "./seminarios/_components/seminario-card";
 
 export const revalidate = 60;
 
@@ -43,11 +45,13 @@ export default async function Home() {
     }
   }
 
-  const [events, heroData, sponsorsData, storeProducts] = await Promise.all([
+  const [events, heroData, sponsorsData, storeProducts, seminarios] = await Promise.all([
     getPublishedEvents(),
     getHeroBannersForHome(),
     getSponsorsForHome(),
     getStoreProductsForHome(),
+    // Se a consulta de seminários falhar, a home de campeonatos continua normal.
+    getPublishedSeminarios().catch(() => []),
   ]);
 
   return (
@@ -107,6 +111,21 @@ export default async function Home() {
               </div>
             ))}
           </div>
+        )}
+
+        {seminarios.length > 0 && (
+          <section aria-labelledby="seminarios-titulo" className="mt-12 sm:mt-20">
+            <h2 id="seminarios-titulo" className="mb-6 text-center text-2xl font-bold tracking-tight sm:mb-10 sm:text-4xl">
+              Seminários
+            </h2>
+            <ul className="flex flex-wrap justify-center gap-4 sm:gap-6 lg:gap-8">
+              {seminarios.map((seminario) => (
+                <li key={seminario.id} className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1.333rem)]">
+                  <SeminarioCard seminario={seminario} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
 
