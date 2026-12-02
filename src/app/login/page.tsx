@@ -79,6 +79,13 @@ export default function LoginPage() {
                 return;
             }
 
+            // Volta para a página do seminário de onde a pessoa veio (somente /seminarios/<uuid>)
+            const nextParam = new URLSearchParams(window.location.search).get('next');
+            if (activeRole === 'atleta' && nextParam && /^\/seminarios\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nextParam)) {
+                window.location.href = nextParam;
+                return;
+            }
+
             // Check intended interest for smart redirects
             let interestedEventId = null;
             try {

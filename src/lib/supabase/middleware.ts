@@ -46,6 +46,8 @@ export async function updateSession(request: NextRequest) {
         !request.nextUrl.pathname.startsWith('/kibo-test') &&
         !request.nextUrl.pathname.startsWith('/magic-test') &&
         !request.nextUrl.pathname.startsWith('/eventos') &&
+        !request.nextUrl.pathname.startsWith('/seminarios') &&
+        !request.nextUrl.pathname.startsWith('/api/seminarios') &&
         !request.nextUrl.pathname.startsWith('/loja') &&
         !request.nextUrl.pathname.startsWith('/parceiros') &&
         !request.nextUrl.pathname.startsWith('/sobre') &&

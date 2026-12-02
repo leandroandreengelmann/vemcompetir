@@ -82,6 +82,13 @@ export function PanelSidebar({ role, canRegisterAcademies = false, hasActiveCred
             roles: ['admin_geral', 'academia/equipe'],
         },
         {
+            label: "Seminários",
+            icon: CalendarIcon,
+            href: "/admin/dashboard/seminarios",
+            roles: ['admin_geral'],
+            isNew: true,
+        },
+        {
             label: "Categorias",
             icon: StackSimpleIcon,
             href: "/admin/dashboard/categorias",

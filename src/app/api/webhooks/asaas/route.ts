@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { decrypt, hashToken } from '@/lib/crypto';
 import { auditLog } from '@/lib/audit-log';
 import { consumeTokens, refundTokens } from '@/lib/token-utils';
+import { processarWebhookSeminario } from '@/lib/seminarios/webhook';
 import { dispatchPaymentNotifications } from '@/lib/evolution-payment-dispatch';
 
 async function getAsaasConfig() {
@@ -141,6 +142,21 @@ export async function POST(request: NextRequest) {
             .single();
 
         if (!paymentRecord) {
+            // Pagamento de SEMINÁRIO (módulo separado). Só chega aqui quando o pagamento
+            // não é de campeonato, então o fluxo de campeonatos acima não muda.
+            try {
+                const seminario = await processarWebhookSeminario(asaasPaymentId);
+                if (seminario.handled) {
+                    return seminario.error
+                        ? NextResponse.json({ error: seminario.error }, { status: seminario.httpStatus ?? 400 })
+                        : NextResponse.json({ ok: true });
+                }
+            } catch (seminarioErr) {
+                console.error('[webhook] erro no processamento de seminário:', seminarioErr);
+                // 500 para o Asaas tentar de novo: não perder confirmação de pagamento.
+                return NextResponse.json({ error: 'Seminar processing failed' }, { status: 500 });
+            }
+
             auditLog('WEBHOOK_PAYMENT_NOT_FOUND', { asaas_payment_id: asaasPaymentId }, 'warn');
             return NextResponse.json({ ok: true }); // Not ours, ignore
         }

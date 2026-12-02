@@ -36,6 +36,12 @@ export function MobileSidebar({ role }: MobileSidebarProps) {
             roles: ['admin_geral', 'academia/equipe'],
         },
         {
+            label: "Seminários",
+            icon: CalendarIcon,
+            href: "/admin/dashboard/seminarios",
+            roles: ['admin_geral'],
+        },
+        {
             label: "Categorias",
             icon: StackSimpleIcon,
             href: "/admin/dashboard/categorias",
